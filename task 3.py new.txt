@@ -1,0 +1,63 @@
+# Task 3: Customer Churn Prediction
+
+# 1. Import Libraries
+import pandas as pd
+import numpy as np
+import seaborn as sns
+import matplotlib.pyplot as plt
+
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import LabelEncoder
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import accuracy_score, confusion_matrix, ConfusionMatrixDisplay
+
+# 2. Load Dataset
+df = pd.read_csv('Churn_Modelling.csv')  # Make sure the file name matches
+print("Initial Data Preview:")
+print(df.head())
+
+# 3. Drop Irrelevant Columns
+df.drop(columns=['RowNumber', 'CustomerId', 'Surname'], inplace=True)
+
+# 4. Encode Categorical Features
+le = LabelEncoder()
+
+df['Gender'] = le.fit_transform(df['Gender'])  # Male=1, Female=0
+
+# One-hot encode Geography
+df = pd.get_dummies(df, columns=['Geography'], drop_first=True)
+
+# 5. Define Features and Target
+X = df.drop(columns=['Exited'])  # Features
+y = df['Exited']                 # Target
+
+# 6. Split Dataset
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+
+# 7. Train a Classification Model (Random Forest)
+model = RandomForestClassifier(n_estimators=100, random_state=42)
+model.fit(X_train, y_train)
+y_pred = model.predict(X_test)
+
+# 8. Evaluate Model
+print("\n--- Model Evaluation ---")
+print("Accuracy:", accuracy_score(y_test, y_pred))
+ConfusionMatrixDisplay.from_predictions(y_test, y_pred)
+plt.title("Confusion Matrix - Random Forest")
+plt.show()
+
+# 9. Feature Importance
+importances = model.feature_importances_
+features = X.columns
+importance_df = pd.DataFrame({'Feature': features, 'Importance': importances})
+importance_df.sort_values(by='Importance', ascending=False, inplace=True)
+
+# Plot feature importance
+plt.figure(figsize=(10, 6))
+sns.barplot(x='Importance', y='Feature', data=importance_df)
+plt.title("Feature Importance (Random Forest)")
+plt.show()
+
+# Optional: Print top features
+print("\nTop 5 Important Features Influencing Churn:")
+print(importance_df.head())
